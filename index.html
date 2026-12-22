@@ -125,6 +125,9 @@
   .btn-save { background: #f5b942; border: none; color: #1a1d24; font-weight: 700; }
   .btn-cancel { background: #2e3440; border: 1px solid #444c5a; color: #e8e6e3; }
 
+  /* Modais */
+  .modal-bg .row button#quick-visit, .modal-bg .row button#quick-bucket { border: 1px solid #444c5a; }
+
   /* Timeline */
   .timeline { max-width: 760px; margin: 0 auto; }
   .entry {
@@ -209,7 +212,7 @@
       <datalist id="dl-world"></datalist>
       <button class="act" onclick="locateWorld()">Ir até ele 🎯</button>
     </div>
-    <p class="hint">💡 Clique para marcar/desmarcar · passe o mouse para ver o nome · clique no nome nas listas para adicionar memórias 📔</p>
+    <p class="hint">💡 Clique para marcar/desmarcar · passe o mouse para ver o nome · país pequeno demais pra clicar (oi, Luxemburgo 🇱🇺)? Busque embaixo e use a janelinha!</p>
   </div>
 
   <div class="list-card">
@@ -454,6 +457,21 @@
     <div class="row">
       <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
       <button class="btn-save" onclick="saveEntry()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL PAÍS RÁPIDO ================= -->
+<div class="modal-bg" id="quick-bg">
+  <div class="modal" style="text-align:center">
+    <h3 id="quick-title">🌍</h3>
+    <p id="quick-status" style="margin-bottom:16px; font-size:.9rem"></p>
+    <div class="row" style="margin-top:0">
+      <button class="btn-cancel" id="quick-visit" onclick="marcarRapido(document.getElementById('quick-bg').dataset.code, 'visit')">✈️ Já visitei</button>
+      <button class="btn-cancel" id="quick-bucket" onclick="marcarRapido(document.getElementById('quick-bg').dataset.code, 'bucket')">🎯 Quero ir</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn-save" onclick="fecharPaisRapido()">Fechar</button>
     </div>
   </div>
 </div>
@@ -1056,10 +1074,45 @@ function locateWorld() {
   const code = codeByName(nome);
   if (!code) { alert('Não encontrei esse país 😕 Tenta outro nome (ex.: "Holanda" ou "Países Baixos").'); return; }
   const el = worldMap.regions[code].element;
-  try { worldMap.setFocus({ region: code, scale: 5 }); } catch (e) {}
+  try { worldMap.setFocus({ region: code, scale: 6 }); } catch (e) {}
   const base = data.trips[code] ? '#f5b942' : (data.bucket.includes(code) ? '#2aa198' : '#3a3f4a');
   flashRegion(f => el.setStyle({ fill: f }), base, 4);
+  abrirPaisRapido(code);
 }
+
+/* janelinha de atalho para países pequenos demais para clicar (Luxemburgo, Malta...) */
+function abrirPaisRapido(code) {
+  document.getElementById('quick-title').textContent = flagEmoji(code) + ' ' + localName(code);
+  atualizarPaisRapido(code);
+  document.getElementById('quick-bg').classList.add('open');
+  document.getElementById('quick-bg').dataset.code = code;
+}
+function atualizarPaisRapido(code) {
+  const visitado = !!data.trips[code];
+  const naBucket = data.bucket.includes(code);
+  const st = document.getElementById('quick-status');
+  st.innerHTML = visitado ? '<span style="color:#f5b942">✈️ Já está marcado como visitado</span>'
+    : naBucket ? '<span style="color:#2aa198">🎯 Está na sua bucket list</span>'
+    : '<span style="color:#9aa0a8">Ainda não está marcado</span>';
+  document.getElementById('quick-visit').style.background = visitado ? '#f5b942' : '';
+  document.getElementById('quick-visit').style.color = visitado ? '#1a1d24' : '';
+  document.getElementById('quick-bucket').style.background = naBucket ? '#2aa198' : '';
+  document.getElementById('quick-bucket').style.color = naBucket ? '#1a1d24' : '';
+}
+function marcarRapido(code, tipo) {
+  if (tipo === 'visit') {
+    if (data.trips[code]) { delete data.trips[code]; setCountryColor(code, data.bucket.includes(code) ? '#2aa198' : '#3a3f4a'); }
+    else { data.trips[code] = data.trips[code] || {}; setCountryColor(code, '#f5b942'); data.bucket = data.bucket.filter(c => c !== code); }
+  } else {
+    if (data.bucket.includes(code)) { data.bucket = data.bucket.filter(c => c !== code); setCountryColor(code, data.trips[code] ? '#f5b942' : '#3a3f4a'); }
+    else { if (data.trips[code]) delete data.trips[code]; data.bucket.push(code); setCountryColor(code, '#2aa198'); }
+  }
+  svgDirtyFix();
+  save(); renderStats(); renderChips();
+  atualizarPaisRapido(code);
+}
+function fecharPaisRapido() { document.getElementById('quick-bg').classList.remove('open'); }
+document.getElementById('quick-bg').addEventListener('click', e => { if (e.target.id === 'quick-bg') fecharPaisRapido(); });
 function locateBr() {
   const nome = document.getElementById('search-br').value.trim().toLowerCase();
   if (!nome) return;

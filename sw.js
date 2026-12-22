@@ -1,4 +1,4 @@
-const CACHE = 'mapa-viagens-v2';
+const CACHE = 'mapa-viagens-v3';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
