@@ -5,11 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Meu Mapa de Viagens ✈️</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1a1d24">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
@@ -139,6 +134,36 @@
   .entry .edit-btn { margin-left: auto; cursor: pointer; opacity: .5; font-size: .8rem; }
   .entry .edit-btn:hover { opacity: 1; color: #f5b942; }
 
+  /* Roteiros */
+  .roteiro {
+    background: #1a1d24; border: 1px solid #444c5a; border-radius: 16px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .roteiro .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .roteiro h4 { font-size: 1.05rem; color: #f5b942; margin-right: auto; }
+  .roteiro .meta { font-size: 0.8rem; color: #9aa0a8; margin-top: 4px; }
+  .roteiro .progresso { height: 8px; background: #2e3440; border-radius: 99px; margin: 12px 0; overflow: hidden; }
+  .roteiro .progresso div { height: 100%; background: #2aa198; border-radius: 99px; transition: width .2s; }
+  .roteiro .item { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid #23272f; }
+  .roteiro .item:last-of-type { border-bottom: none; }
+  .roteiro .item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2aa198; cursor: pointer; flex-shrink: 0; }
+  .roteiro .item span { font-size: 0.92rem; cursor: default; }
+  .roteiro .item.done span { text-decoration: line-through; color: #9aa0a8; }
+  .roteiro .item .del { margin-left: auto; cursor: pointer; opacity: .5; font-size: .8rem; }
+  .roteiro .item .del:hover { opacity: 1; color: #e06c75; }
+  .roteiro .add-item { display: flex; gap: 8px; margin-top: 12px; }
+  .roteiro .add-item input {
+    flex: 1; background: #23272f; color: #e8e6e3; border: 1px solid #444c5a;
+    border-radius: 10px; padding: 8px 12px; font-size: .9rem;
+  }
+  .roteiro .add-item button {
+    background: #2e3440; color: #e8e6e3; border: 1px solid #444c5a;
+    border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: .9rem;
+  }
+  .roteiro .add-item button:hover { background: #3a4252; }
+  .roteiro .del-trip { cursor: pointer; opacity: .5; font-size: .85rem; }
+  .roteiro .del-trip:hover { opacity: 1; color: #e06c75; }
+
   @media (max-width: 640px) {
     #map { height: 300px; }
     .entry { flex-direction: column; }
@@ -156,6 +181,7 @@
   <div class="tab active" data-panel="p-mundo">🌍 Mundo</div>
   <div class="tab" data-panel="p-brasil">🇧🇷 Brasil</div>
   <div class="tab" data-panel="p-diario">📔 Diário</div>
+  <div class="tab" data-panel="p-roteiros">🗺️ Roteiros</div>
   <div class="tab" data-panel="p-numeros">📊 Meus números</div>
 </div>
 
@@ -358,6 +384,37 @@
   </div>
 </div>
 
+<!-- ================= ROTEIROS ================= -->
+<div class="panel" id="p-roteiros">
+  <div class="list-card">
+    <h2 class="teal">🗺️ Planejar a próxima viagem</h2>
+    <div id="roteiro-form" style="display:none; background:#1a1d24; border:1px solid #444c5a; border-radius:14px; padding:16px; margin-bottom:16px">
+      <label style="display:block; font-size:.8rem; color:#9aa0a8; margin:8px 0 4px; text-transform:uppercase; letter-spacing:1px">Nome da viagem</label>
+      <input type="text" id="r-titulo" placeholder="Ex.: Férias na Europa 2027" style="width:100%; background:#23272f; color:#e8e6e3; border:1px solid #444c5a; border-radius:10px; padding:9px 12px; font-size:.95rem">
+      <label style="display:block; font-size:.8rem; color:#9aa0a8; margin:12px 0 4px; text-transform:uppercase; letter-spacing:1px">Destino (país, cidade ou região)</label>
+      <input type="text" id="r-destino" placeholder="Ex.: Portugal + Espanha" style="width:100%; background:#23272f; color:#e8e6e3; border:1px solid #444c5a; border-radius:10px; padding:9px 12px; font-size:.95rem">
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:12px">
+        <div style="flex:1; min-width:140px">
+          <label style="display:block; font-size:.8rem; color:#9aa0a8; margin-bottom:4px; text-transform:uppercase; letter-spacing:1px">Ida</label>
+          <input type="date" id="r-inicio" style="width:100%; background:#23272f; color:#e8e6e3; border:1px solid #444c5a; border-radius:10px; padding:8px 10px; font-size:.9rem">
+        </div>
+        <div style="flex:1; min-width:140px">
+          <label style="display:block; font-size:.8rem; color:#9aa0a8; margin-bottom:4px; text-transform:uppercase; letter-spacing:1px">Volta</label>
+          <input type="date" id="r-fim" style="width:100%; background:#23272f; color:#e8e6e3; border:1px solid #444c5a; border-radius:10px; padding:8px 10px; font-size:.9rem">
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:16px">
+        <button class="act" style="flex:1; background:#f5b942; color:#1a1d24; font-weight:700" onclick="salvarNovoRoteiro()">✈️ Criar roteiro</button>
+        <button class="act" onclick="toggleFormRoteiro(false)">Cancelar</button>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <button class="act" id="btn-novo-roteiro" onclick="toggleFormRoteiro(true)">✨ Nova viagem</button>
+    </div>
+    <div id="roteiros-lista" style="margin-top:18px"></div>
+  </div>
+</div>
+
 <!-- ================= NÚMEROS ================= -->
 <div class="panel" id="p-numeros">
   <div class="stats" id="stats-geral"></div>
@@ -398,20 +455,16 @@
 <script>
 /* ================= ESTADO ================= */
 const KEY = 'meu-mapa-de-viagens-v2';
-let data = JSON.parse(localStorage.getItem(KEY) || '{"trips":{},"brTrips":{},"bucket":[],"brBucket":[]}');
+let data = JSON.parse(localStorage.getItem(KEY) || '{"trips":{},"brTrips":{},"bucket":[],"brBucket":[],"roteiros":[]}');
 // migração: chaves antigas 'BR-SP' -> 'SP'
 (function migrate() {
   const t = {};
   for (const k in data.brTrips) t[k.replace(/^BR-/, '')] = data.brTrips[k];
   data.brTrips = t;
   data.brBucket = (data.brBucket || []).map(k => k.replace(/^BR-/, ''));
+  if (!Array.isArray(data.roteiros)) data.roteiros = [];
 })();
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
-
-// PWA: registra o service worker (só quando hospedado online)
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
 
 let mode = 'visit', modeBr = 'visit';
 let worldMap = null;
@@ -551,26 +604,44 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   initBrazil();
   renderStats(); renderChips();
+  renderRoteiros();
   if (worldMap) setTimeout(fillSearchLists, 150);
 });
 
 function toggleWorld(code) {
   const el = worldMap.regions[code].element;
   if (mode === 'visit') {
-    if (data.trips[code]) { delete data.trips[code]; el.setStyle({ fill: '#3a3f4a' }); }
-    else { data.trips[code] = data.trips[code] || {}; el.setStyle({ fill: '#f5b942' }); }
+    if (data.trips[code]) { delete data.trips[code]; setCountryColor(code, '#3a3f4a'); }
+    else { data.trips[code] = data.trips[code] || {}; setCountryColor(code, '#f5b942'); }
   } else {
-    if (data.bucket.includes(code)) { data.bucket = data.bucket.filter(c => c !== code); el.setStyle({ fill: data.trips[code] ? '#f5b942' : '#3a3f4a' }); }
-    else { data.bucket.push(code); el.setStyle({ fill: '#2aa198' }); }
+    if (data.bucket.includes(code)) { data.bucket = data.bucket.filter(c => c !== code); setCountryColor(code, data.trips[code] ? '#f5b942' : '#3a3f4a'); }
+    else { data.bucket.push(code); setCountryColor(code, '#2aa198'); }
   }
+  svgDirtyFix();
   save(); renderStats(); renderChips();
+}
+/* aplica cor via API do mapa E direto no SVG (o render às vezes só sai depois) */
+function setCountryColor(code, color) {
+  const el = worldMap.regions[code].element;
+  el.setStyle({ fill: color });
+  try { el.shape.node.setAttribute('fill', color); } catch (e) {}
+}
+/* força re-render da região pintada */
+function svgDirtyFix() {
+  requestAnimationFrame(() => {
+    document.querySelectorAll('#map svg path').forEach(p => {
+      if (p.style.fill || (p.getAttribute('fill') && p.getAttribute('fill') !== '#3a3f4a')) {
+        p.style.transform = 'translateZ(0)';
+      }
+    });
+  });
 }
 function repaintWorld() {
   for (const code in worldMap.regions) {
-    let fill = '#3a3f4a';
-    if (data.trips[code]) fill = '#f5b942';
-    else if (data.bucket.includes(code)) fill = '#2aa198';
-    worldMap.regions[code].element.setStyle({ fill });
+    let color = '#3a3f4a';
+    if (data.trips[code]) color = '#f5b942';
+    else if (data.bucket.includes(code)) color = '#2aa198';
+    setCountryColor(code, color);
   }
 }
 
@@ -977,18 +1048,107 @@ function importData(ev) {
       for (const k in data.brTrips) t[k.replace(/^BR-/, '')] = data.brTrips[k];
       data.brTrips = t;
       save(); repaintWorld(); repaintBrazil();
-      renderStats(); renderChips();
+      renderStats(); renderChips(); renderRoteiros();
       alert('Backup importado com sucesso! ✅');
     } catch (err) { alert('Arquivo inválido 😕'); }
   };
   reader.readAsText(file);
   ev.target.value = '';
 }
+/* ================= ROTEIROS ================= */
+function toggleFormRoteiro(open) {
+  document.getElementById('roteiro-form').style.display = open ? 'block' : 'none';
+  document.getElementById('btn-novo-roteiro').style.display = open ? 'none' : '';
+  if (open) document.getElementById('r-titulo').focus();
+}
+function salvarNovoRoteiro() {
+  const titulo = document.getElementById('r-titulo').value.trim();
+  if (!titulo) { alert('Dá um nome pra viagem! ✈️'); return; }
+  data.roteiros.push({
+    id: Date.now(),
+    titulo: titulo,
+    destino: document.getElementById('r-destino').value.trim(),
+    inicio: document.getElementById('r-inicio').value,
+    fim: document.getElementById('r-fim').value,
+    itens: []
+  });
+  save();
+  ['r-titulo','r-destino','r-inicio','r-fim'].forEach(id => document.getElementById(id).value = '');
+  toggleFormRoteiro(false);
+  renderRoteiros();
+}
+function addRoteiroItem(idTrip, inputEl) {
+  const texto = inputEl.value.trim();
+  if (!texto) return;
+  const trip = data.roteiros.find(r => r.id === idTrip);
+  if (!trip) return;
+  trip.itens.push({ texto: texto, feito: false });
+  save(); renderRoteiros();
+}
+function toggleRoteiroItem(idTrip, idx) {
+  const trip = data.roteiros.find(r => r.id === idTrip);
+  if (!trip || !trip.itens[idx]) return;
+  trip.itens[idx].feito = !trip.itens[idx].feito;
+  save(); renderRoteiros();
+}
+function delRoteiroItem(idTrip, idx) {
+  const trip = data.roteiros.find(r => r.id === idTrip);
+  if (!trip) return;
+  trip.itens.splice(idx, 1);
+  save(); renderRoteiros();
+}
+function delRoteiro(idTrip) {
+  const trip = data.roteiros.find(r => r.id === idTrip);
+  if (!trip) return;
+  if (!confirm('Apagar o roteiro "' + trip.titulo + '"?')) return;
+  data.roteiros = data.roteiros.filter(r => r.id !== idTrip);
+  save(); renderRoteiros();
+}
+function dataRoteiroTxt(iso) {
+  if (!iso) return '?';
+  const [y, m, d] = iso.split('-');
+  return d + '/' + m + '/' + y;
+}
+function renderRoteiros() {
+  const box = document.getElementById('roteiros-lista');
+  if (!data.roteiros.length) {
+    box.innerHTML = '<em class="empty">Nenhuma viagem planejada ainda. Clique em "✨ Nova viagem" e comece a sonhar! 🎯</em>';
+    return;
+  }
+  box.innerHTML = data.roteiros.map(t => {
+    const feitos = t.itens.filter(i => i.feito).length;
+    const pct = t.itens.length ? Math.round(feitos / t.itens.length * 100) : 0;
+    const quando = (t.inicio || t.fim)
+      ? '📅 ' + dataRoteiroTxt(t.inicio) + ' → ' + dataRoteiroTxt(t.fim)
+      : '📅 data ainda a definir';
+    const itens = t.itens.map((i, idx) =>
+      '<div class="item' + (i.feito ? ' done' : '') + '">' +
+        '<input type="checkbox" ' + (i.feito ? 'checked' : '') + ' onchange="toggleRoteiroItem(' + t.id + ',' + idx + ')">' +
+        '<span>' + escapeHtml(i.texto) + '</span>' +
+        '<span class="del" onclick="delRoteiroItem(' + t.id + ',' + idx + ')">✕</span>' +
+      '</div>'
+    ).join('');
+    return '<div class="roteiro">' +
+      '<div class="head"><h4>✈️ ' + escapeHtml(t.titulo) + '</h4><span class="del-trip" onclick="delRoteiro(' + t.id + ')">🗑️ apagar</span></div>' +
+      '<div class="meta">' + quando + (t.destino ? ' · 📍 ' + escapeHtml(t.destino) : '') + '</div>' +
+      (t.itens.length
+        ? '<div class="progresso"><div style="width:' + pct + '%"></div></div>' +
+          '<div style="font-size:.78rem; color:#9aa0a8; margin-bottom:6px">' + feitos + '/' + t.itens.length + ' lugares visitados (' + pct + '%)</div>' +
+          itens
+        : '<div style="margin-top:10px"><em class="empty">Nenhum lugar na lista ainda. Adicione o que quer conhecer! 👇</em></div>') +
+      '<div class="add-item">' +
+        '<input type="text" placeholder="Ex.: Torre de Belém" onkeydown="if(event.key===\'Enter\') addRoteiroItem(' + t.id + ', this)">' +
+        '<button onclick="addRoteiroItem(' + t.id + ', this.previousElementSibling)">＋ adicionar</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
 function clearAll() {
-  if (!confirm('Tem certeza que quer apagar TUDO (marcas, diário e bucket list)?')) return;
-  data = { trips: {}, brTrips: {}, bucket: [], brBucket: [] };
+  if (!confirm('Tem certeza que quer apagar TUDO (marcas, diário, bucket list e roteiros)?')) return;
+  data = { trips: {}, brTrips: {}, bucket: [], brBucket: [], roteiros: [] };
   save(); repaintWorld(); repaintBrazil();
-  renderStats(); renderChips();
+  renderStats(); renderChips(); renderRoteiros();
 }
 </script>
 </body>
