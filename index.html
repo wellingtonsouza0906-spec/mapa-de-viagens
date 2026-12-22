@@ -1299,5 +1299,10 @@ function clearAll() {
   renderStats(); renderChips(); renderRoteiros();
 }
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+}
+</script>
 </body>
 </html>
