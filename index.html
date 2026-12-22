@@ -43,6 +43,14 @@
   }
   #map { height: 480px; border-radius: 12px; }
   #map-br svg { width: 100%; height: auto; max-height: 620px; display: block; margin: 0 auto; }
+  #map-br { touch-action: none; position: relative; cursor: grab; }
+  #map-br.arrastando { cursor: grabbing; }
+  #map-br svg { will-change: transform; }
+  #btn-reset-br {
+    position: absolute; right: 10px; bottom: 10px; z-index: 5;
+    background: #2e3440cc; color: #e8e6e3; border: 1px solid #444c5a;
+    border-radius: 10px; padding: 6px 12px; cursor: pointer; font-size: .85rem;
+  }
   #map-br path { cursor: pointer; transition: fill .15s; }
   #map-br path:hover { filter: brightness(1.35); }
   .jvectormap-tip { background: #111; color: #fff; border: none; }
@@ -603,10 +611,97 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(addWorldLabels, 100);
   }
   initBrazil();
+  initZoomBr();
   renderStats(); renderChips();
   renderRoteiros();
   if (worldMap) setTimeout(fillSearchLists, 150);
 });
+
+/* ================= ZOOM/PAN MAPA BRASIL ================= */
+function initZoomBr() {
+  const wrap = document.getElementById('map-br');
+  const svg = wrap.querySelector('svg');
+  if (!svg) return;
+  let scale = 1, tx = 0, ty = 0, arrastou = false;
+  const ponteiros = new Map();
+  let ultimo = null;
+
+  const apply = () => {
+    svg.style.transformOrigin = '0 0';
+    svg.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+  };
+  const reset = () => { scale = 1; tx = 0; ty = 0; apply(); };
+
+  const btn = document.createElement('button');
+  btn.id = 'btn-reset-br';
+  btn.textContent = '🔍 1:1';
+  btn.addEventListener('click', e => { e.stopPropagation(); reset(); });
+  wrap.appendChild(btn);
+
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = wrap.getBoundingClientRect();
+    const px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const fator = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+    const novo = Math.min(12, Math.max(1, scale * fator));
+    tx = px - (px - tx) * (novo / scale);
+    ty = py - (py - ty) * (novo / scale);
+    scale = novo;
+    if (scale === 1) { tx = 0; ty = 0; }
+    apply();
+  }, { passive: false });
+
+  wrap.addEventListener('pointerdown', e => {
+    ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ponteiros.size === 1) ultimo = { x: e.clientX, y: e.clientY };
+    if (ponteiros.size === 2) {
+      const [a, b] = [...ponteiros.values()];
+      ultimo = { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+    }
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!ponteiros.has(e.pointerId)) return;
+    ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ponteiros.size === 1 && ultimo) {
+      const dx = e.clientX - ultimo.x, dy = e.clientY - ultimo.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) { arrastou = true; wrap.classList.add('arrastando'); }
+      if (scale > 1) { tx += dx; ty += dy; apply(); }
+      ultimo = { x: e.clientX, y: e.clientY };
+    } else if (ponteiros.size === 2 && ultimo && ultimo.dist) {
+      const [a, b] = [...ponteiros.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      const rect = wrap.getBoundingClientRect();
+      const px = cx - rect.left, py = cy - rect.top;
+      const novo = Math.min(12, Math.max(1, scale * (dist / ultimo.dist)));
+      tx = px - (px - tx) * (novo / scale);
+      ty = py - (py - ty) * (novo / scale);
+      scale = novo;
+      if (scale === 1) { tx = 0; ty = 0; }
+      apply();
+      ultimo = { dist: dist, cx: cx, cy: cy };
+    }
+  });
+  const solta = e => {
+    ponteiros.delete(e.pointerId);
+    if (ponteiros.size === 1) {
+      const [p] = [...ponteiros.values()];
+      ultimo = { x: p.x, y: p.y };
+    } else if (ponteiros.size === 0) {
+      ultimo = null;
+      if (arrastou) {
+        const capturar = ev => { ev.stopPropagation(); wrap.removeEventListener('click', capturar, true); };
+        wrap.addEventListener('click', capturar, true);
+        setTimeout(() => wrap.removeEventListener('click', capturar, true), 300);
+      }
+      arrastou = false;
+      wrap.classList.remove('arrastando');
+    }
+  };
+  wrap.addEventListener('pointerup', solta);
+  wrap.addEventListener('pointercancel', solta);
+  wrap.addEventListener('pointerleave', solta);
+}
 
 function toggleWorld(code) {
   const el = worldMap.regions[code].element;
